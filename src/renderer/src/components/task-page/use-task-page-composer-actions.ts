@@ -238,10 +238,10 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
     },
     [openComposerForJiraItem]
   )
-  const handleUseCnbItem = useCallback((_item: CnbWorkItem): void => {
+  const handleUseCnbItem = useCallback((item: CnbWorkItem): void => {
     // shortcut: 'cnb-tasks' is not in the feature-interaction catalog; register under 'tasks' until the catalog gains a CNB id.
     useAppStore.getState().recordFeatureInteraction('tasks')
-    toast.success(translate('auto.components.TaskPage.cnb.itemUsed', 'CNB item added'))
+    void window.api.shell.openUrl(item.url)
   }, [])
   const taskPageListChromeHidden = shouldHideTaskPageListChrome({
     taskSource,

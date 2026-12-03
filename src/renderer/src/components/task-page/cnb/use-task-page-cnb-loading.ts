@@ -10,18 +10,6 @@ const CNB_PER_PAGE = 50
 
 type CnbRepoRef = { path: string; id: string }
 
-type RawCnbItem = {
-  number?: number
-  id?: number | string
-  title?: string
-  state?: string
-  body?: string
-  author?: string | { username?: string; name?: string; nickname?: string }
-  labels?: (string | { name?: string })[]
-  updated_at?: string
-  web_url?: string
-}
-
 type CnbLoadingInput = {
   selectedRepos: readonly CnbRepoRef[]
   cnbFilter: 'opened' | 'closed' | 'all'
@@ -35,37 +23,6 @@ type CnbLoadingInput = {
 
 export function cnbListQueryKey(filter: string, reposKey: string): string {
   return JSON.stringify([filter, reposKey])
-}
-
-function extractAuthor(author: RawCnbItem['author']): string | null {
-  if (!author) {
-    return null
-  }
-  return typeof author === 'string'
-    ? author
-    : (author.username ?? author.name ?? author.nickname ?? null)
-}
-
-function extractLabels(labels: RawCnbItem['labels']): string[] {
-  if (!Array.isArray(labels)) {
-    return []
-  }
-  return labels
-    .map((label) => (typeof label === 'string' ? label : label.name))
-    .filter((name): name is string => typeof name === 'string' && name.trim() !== '')
-}
-
-function mapRawItem(raw: RawCnbItem, fallbackUrl: string): CnbWorkItem {
-  return {
-    number: raw.number ?? 0,
-    title: raw.title ?? 'Untitled',
-    state: raw.state ?? 'unknown',
-    url: typeof raw.web_url === 'string' ? raw.web_url : fallbackUrl,
-    labels: extractLabels(raw.labels),
-    updatedAt: raw.updated_at,
-    description: raw.body,
-    author: extractAuthor(raw.author)
-  }
 }
 
 export function useCnbLoading(model: CnbLoadingInput): void {
@@ -121,13 +78,9 @@ export function useCnbLoading(model: CnbLoadingInput): void {
           perPage: CNB_PER_PAGE
         })
       ])
-      const issueItems: RawCnbItem[] = issueResult?.items ?? []
-      const mrItems: RawCnbItem[] = mrResult?.items ?? []
-      const fallbackBase = `https://cnb.cool/${repo.path}`
-      return [
-        ...issueItems.map((raw) => mapRawItem(raw, `${fallbackBase}/-/issues/${raw.number ?? 0}`)),
-        ...mrItems.map((raw) => mapRawItem(raw, `${fallbackBase}/-/pulls/${raw.number ?? 0}`))
-      ]
+      const issueItems: CnbWorkItem[] = issueResult?.items ?? []
+      const mrItems: CnbWorkItem[] = mrResult?.items ?? []
+      return [...issueItems, ...mrItems]
     })
       .then((results) => {
         if (cancelled) {
