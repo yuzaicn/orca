@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import type { LinearIssue } from '../../../../shared/linear/issue-types'
 import type { LinearWorkspaceSelection } from '../../../../shared/linear/workspace-types'
 import type { JiraIssue } from '../../../../shared/jira/jira-types'
+import type { CnbWorkItem } from '../../../../main/cnb/work-items/work-item-queries'
 
 import { buildLinearWorkspaceSource } from '../../../../shared/new-workspace/workspace-source'
 import { getLinearIssueWorkspaceName } from '../../../../shared/workspace/naming/workspace-name'
@@ -236,6 +237,11 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
     },
     [openComposerForJiraItem]
   )
+  const handleUseCnbItem = useCallback((_item: CnbWorkItem): void => {
+    // shortcut: 'cnb-tasks' is not in the feature-interaction catalog; register under 'tasks' until the catalog gains a CNB id.
+    useAppStore.getState().recordFeatureInteraction('tasks')
+    toast.success(translate('auto.components.TaskPage.cnb.itemUsed', 'CNB item added'))
+  }, [])
   const taskPageListChromeHidden = shouldHideTaskPageListChrome({
     taskSource,
     hasGitHubDetail: Boolean(dialogWorkItem),
@@ -255,6 +261,7 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
     handleLinearAccessConnected: typeof handleLinearAccessConnected
     openComposerForJiraItem: typeof openComposerForJiraItem
     handleUseJiraItem: typeof handleUseJiraItem
+    handleUseCnbItem: typeof handleUseCnbItem
     taskPageListChromeHidden: typeof taskPageListChromeHidden
   }
   nextModel.openComposerForLinearItem = openComposerForLinearItem
@@ -266,6 +273,7 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
   nextModel.handleLinearAccessConnected = handleLinearAccessConnected
   nextModel.openComposerForJiraItem = openComposerForJiraItem
   nextModel.handleUseJiraItem = handleUseJiraItem
+  nextModel.handleUseCnbItem = handleUseCnbItem
   nextModel.taskPageListChromeHidden = taskPageListChromeHidden
   return nextModel
 }

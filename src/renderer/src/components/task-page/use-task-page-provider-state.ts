@@ -10,7 +10,9 @@ import type {
   GitLabWorkItem,
   GitLabTodo
 } from '../../../../shared/gitlab/gitlab-types'
+import type { CnbWorkItem } from '../../../../main/cnb/work-items/work-item-queries'
 import { getRepoBackedTaskEmptyState } from './task-page-empty-state'
+import { translate } from '@/i18n/i18n'
 import { isGitLabIssueFilter, isGitLabMRFilter } from './task-page-source-context'
 export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel) {
   const {
@@ -85,6 +87,26 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
       }),
     [gitlabView, selectedRepos.length]
   )
+
+  const [cnbFilter, setCnbFilter] = useState<'opened' | 'closed' | 'all'>('opened')
+  const [cnbItems, setCnbItems] = useState<CnbWorkItem[]>([])
+  const [cnbListQueryKey, setCnbListQueryKey] = useState<string | null>(null)
+  const [cnbLoading, setCnbLoading] = useState(false)
+  const [cnbError, setCnbError] = useState<string | null>(null)
+  const [cnbRefreshNonce, setCnbRefreshNonce] = useState(0)
+  const [cnbDialogItem, setCnbDialogItem] = useState<CnbWorkItem | null>(null)
+
+  const cnbEmptyState = {
+    title: translate('auto.components.TaskPage.cnb.emptyTitle', 'No CNB work items'),
+    description: translate(
+      'auto.components.TaskPage.cnb.emptyDescription',
+      'No CNB issues or merge requests match this filter.'
+    )
+  }
+
+  const displayedCnbItems = useMemo(() => {
+    return cnbItems
+  }, [cnbItems])
   const gitlabFilterIsValid =
     gitlabView === 'issues'
       ? isGitLabIssueFilter(gitlabFilter)
@@ -145,6 +167,22 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
     gitlabFilterIsValid: typeof gitlabFilterIsValid
     activeGitlabFilter: typeof activeGitlabFilter
     displayedGitLabItems: typeof displayedGitLabItems
+    cnbFilter: typeof cnbFilter
+    setCnbFilter: typeof setCnbFilter
+    cnbItems: typeof cnbItems
+    setCnbItems: typeof setCnbItems
+    cnbListQueryKey: typeof cnbListQueryKey
+    setCnbListQueryKey: typeof setCnbListQueryKey
+    cnbLoading: typeof cnbLoading
+    setCnbLoading: typeof setCnbLoading
+    cnbError: typeof cnbError
+    setCnbError: typeof setCnbError
+    cnbRefreshNonce: typeof cnbRefreshNonce
+    setCnbRefreshNonce: typeof setCnbRefreshNonce
+    cnbDialogItem: typeof cnbDialogItem
+    setCnbDialogItem: typeof setCnbDialogItem
+    cnbEmptyState: typeof cnbEmptyState
+    displayedCnbItems: typeof displayedCnbItems
   }
   nextModel.taskSourceManuallyChangedRef = taskSourceManuallyChangedRef
   nextModel.lastPageTaskSourceRef = lastPageTaskSourceRef
@@ -184,6 +222,22 @@ export function useTaskPageProviderState(model: TaskPageSourceAvailabilityModel)
   nextModel.gitlabFilterIsValid = gitlabFilterIsValid
   nextModel.activeGitlabFilter = activeGitlabFilter
   nextModel.displayedGitLabItems = displayedGitLabItems
+  nextModel.cnbFilter = cnbFilter
+  nextModel.setCnbFilter = setCnbFilter
+  nextModel.cnbItems = cnbItems
+  nextModel.setCnbItems = setCnbItems
+  nextModel.cnbListQueryKey = cnbListQueryKey
+  nextModel.setCnbListQueryKey = setCnbListQueryKey
+  nextModel.cnbLoading = cnbLoading
+  nextModel.setCnbLoading = setCnbLoading
+  nextModel.cnbError = cnbError
+  nextModel.setCnbError = setCnbError
+  nextModel.cnbRefreshNonce = cnbRefreshNonce
+  nextModel.setCnbRefreshNonce = setCnbRefreshNonce
+  nextModel.cnbDialogItem = cnbDialogItem
+  nextModel.setCnbDialogItem = setCnbDialogItem
+  nextModel.cnbEmptyState = cnbEmptyState
+  nextModel.displayedCnbItems = displayedCnbItems
   return nextModel
 }
 export type TaskPageProviderStateModel = ReturnType<typeof useTaskPageProviderState>
