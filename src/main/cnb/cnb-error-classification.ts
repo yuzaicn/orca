@@ -26,5 +26,5 @@ export function classifyCnbError(err: unknown): ClassifiedError {
   if (text.includes('timeout') || text.includes('timed out')) {
     return { type: 'network_error', message: 'CNB request timed out.', detail: message }
   }
-  return { type: 'unknown', message: 'CNB command failed.', detail: message }
+  return { type: 'unknown', message: message || 'Unknown CNB error', detail: message }
 }
