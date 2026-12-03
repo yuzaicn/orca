@@ -49,7 +49,7 @@ export async function cnbExecFileAsync(
       args,
       {
         cwd: options.cwd,
-        env: options.env ? cnbMergedEnv(options.env) : process.env,
+        env: cnbMergedEnv(options.env ?? {}),
         timeout: options.timeout ?? DEFAULT_CNB_EXEC_TIMEOUT_MS,
         maxBuffer: MAX_STDOUT_BYTES
       },

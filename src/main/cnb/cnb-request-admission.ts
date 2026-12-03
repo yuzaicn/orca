@@ -40,6 +40,9 @@ export function acquire(timeoutMs = CNB_ADMISSION_TIMEOUT_MS): Promise<void> {
 }
 
 export function release(): void {
+  if (running === 0) {
+    return
+  }
   running -= 1
   while (queue.length > 0) {
     const next = queue.shift()
