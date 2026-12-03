@@ -64,6 +64,10 @@ export function useTaskSourceProviderReadiness(
     reviewReadyForConnection &&
     preflightStatus?.glab?.installed === true &&
     preflightStatus.glab.authenticated === true
+  const cnbConnected =
+    reviewReadyForConnection &&
+    preflightStatus?.cnb?.installed === true &&
+    preflightStatus.cnb.authenticated === true
   const jiraChecking = jiraStatusContextKey !== providerRuntimeContextKey || !jiraStatusChecked
   const jiraConnected = !jiraChecking && jiraStatus.connected === true
   const linearChecking =
@@ -98,9 +102,16 @@ export function useTaskSourceProviderReadiness(
         connected: jiraConnected,
         checking: jiraChecking,
         visible: visible.has('jira')
+      },
+      cnb: {
+        connected: cnbConnected,
+        checking: reviewChecking,
+        unavailable: reviewUnavailable,
+        visible: visible.has('cnb')
       }
     }
   }, [
+    cnbConnected,
     githubConnected,
     gitlabConnected,
     jiraChecking,

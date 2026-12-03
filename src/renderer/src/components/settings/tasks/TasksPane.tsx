@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Github, Gitlab } from 'lucide-react'
+import { Github, Gitlab, GitBranch } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 
 import {
@@ -22,6 +22,7 @@ import {
   resolveStickyAutoExpandedTaskProvider
 } from './task-source-setup-state'
 import {
+  CNB_INTEGRATION_SECTION_ID,
   JIRA_INTEGRATION_SECTION_ID,
   LINEAR_INTEGRATION_SECTION_ID
 } from '../../integrations/task-trackers/task-provider-integration-section-ids'
@@ -92,6 +93,18 @@ const PROVIDER_META: Record<
       )
     },
     Icon: ({ className }) => <JiraIcon className={className} />
+  },
+  cnb: {
+    get label() {
+      return translate('auto.components.settings.TasksPane.cnbLabel', 'CNB')
+    },
+    get description() {
+      return translate(
+        'auto.components.settings.TasksPane.cnbDescription',
+        'Browse CNB issues and start workspaces from them.'
+      )
+    },
+    Icon: ({ className }) => <GitBranch className={className} />
   }
 }
 
@@ -229,7 +242,9 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
                   visible={visible}
                   canHide={canHide}
                   onToggleVisible={() => toggleProvider(provider)}
-                  onOpenIntegrations={() => openIntegrations()}
+                  onOpenIntegrations={() =>
+                    openIntegrations(provider === 'cnb' ? CNB_INTEGRATION_SECTION_ID : undefined)
+                  }
                   onRetryConnection={() =>
                     void refreshPreflightStatus({ force: true, wakeWslDistro: true })
                   }

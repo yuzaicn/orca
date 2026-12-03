@@ -7,8 +7,10 @@ import {
   GitHubIntegrationCard,
   GitLabIntegrationCard
 } from '../../integrations/source-control/cli-source-control-integration-cards'
+import { CnbIntegrationCard as CnbSourceControlCard } from '../../integrations/source-control/cnb-integration-card'
 import { JiraIntegrationCard } from '../../integrations/task-trackers/jira-integration-card'
 import { LinearIntegrationCard } from '../../integrations/task-trackers/linear-integration-card'
+import { CnbIntegrationCard as CnbTaskTrackerCard } from '../../integrations/task-trackers/cnb-integration-card'
 import { IntegrationCardPresentationProvider } from '../../integrations/presentation/integration-card-presentation'
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -60,6 +62,9 @@ export function IntegrationsPane(): React.JSX.Element {
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
             <GiteaIntegrationCard />
           </ProviderRow>
+          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.cnb}>
+            <CnbSourceControlCard />
+          </ProviderRow>
         </SettingsGroup>
 
         <SettingsGroup
@@ -74,6 +79,9 @@ export function IntegrationsPane(): React.JSX.Element {
           </ProviderRow>
           <ProviderRow>
             <JiraIntegrationCard />
+          </ProviderRow>
+          <ProviderRow>
+            <CnbTaskTrackerCard />
           </ProviderRow>
         </SettingsGroup>
       </div>

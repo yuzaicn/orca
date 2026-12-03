@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 
 export const DEFAULT_CNB_EXEC_TIMEOUT_MS = 30_000
 
@@ -53,24 +53,17 @@ export async function cnbExecFileAsync(
   args: string[],
   options: CnbExecOptions = {}
 ): Promise<{ stdout: string; stderr: string }> {
-  return await new Promise((resolve, reject) => {
-    execFile(
-      'cnb',
-      args,
-      {
-        cwd: options.cwd,
-        env: cnbMergedEnv(options.env ?? {}),
-        timeout: options.timeout ?? DEFAULT_CNB_EXEC_TIMEOUT_MS,
-        maxBuffer: MAX_STDOUT_BYTES
-      },
-      (error, stdout, stderr) => {
-        // Node folds stderr into the rejection message, so callers can surface it directly.
-        if (error) {
-          reject(error)
-          return
-        }
-        resolve({ stdout, stderr })
-      }
-    )
+  const result = await runProcess({
+    program: 'cnb',
+    args,
+    cwd: options.cwd,
+    env: cnbMergedEnv(options.env ?? {}),
+    timeoutMs: options.timeout ?? DEFAULT_CNB_EXEC_TIMEOUT_MS,
+    maxOutputBytes: MAX_STDOUT_BYTES
   })
+  if (result.code !== 0) {
+    const error = new Error(result.stderr || `cnb exited with code ${result.code}`)
+    throw error
+  }
+  return { stdout: result.stdout, stderr: result.stderr }
 }

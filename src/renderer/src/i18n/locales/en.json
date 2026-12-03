@@ -4888,7 +4888,23 @@
           "linearViewNotFound": "Saved Linear view was not found.",
           "linearViewRestoreFailed": "Failed to restore saved Linear view."
         },
-        "shownCount_one": "{{count}} shown"
+        "shownCount_one": "{{count}} shown",
+        "cnb": {
+          "openExternal": "Open in CNB",
+          "cancel": "Cancel",
+          "use": "Use",
+          "refresh": "Refresh CNB work items",
+          "state": "State",
+          "loading": "Loading CNB items...",
+          "fetchError": "Failed to load CNB items: {detail}",
+          "emptyTitle": "No CNB work items",
+          "emptyDescription": "No CNB issues or merge requests match this filter.",
+          "itemUsed": "CNB item added",
+          "opened": "Open",
+          "closed": "Closed",
+          "all": "All"
+        },
+        "cnbSource": "CNB"
       },
       "Terminal": {
         "73768427cf": "Close",
@@ -11048,7 +11064,9 @@
           "integrationsLink": "Integrations",
           "skillHint": ". After Linear is connected, usage examples stay under Settings → Linear.",
           "incompleteBannerBodyWithLinear": "Hide providers you do not use, or expand a card and finish its steps. For Linear: API access, the agent skill, and Show in Tasks.",
-          "30255b39dc": "Task providers"
+          "30255b39dc": "Task providers",
+          "cnbLabel": "CNB",
+          "cnbDescription": "Browse CNB issues and start workspaces from them."
         },
         "TerminalAppearanceSection": {
           "a14a427ae4": "Thickness of the pane divider line.",
@@ -12356,7 +12374,12 @@
             "86a08aa60c": "Gitea integration",
             "cd74b2f587": "GitLab integration",
             "d905b3ecee": "Linear integration",
-            "b3efe7ab71": "Azure DevOps integration"
+            "b3efe7ab71": "Azure DevOps integration",
+            "cnbTitle": "CNB integration",
+            "cnbDescription": "Pull requests and issues via the cnb CLI. Sign in with cnb login.",
+            "cnbKeyword": "cnb",
+            "cnbCoolKeyword": "cnb.cool",
+            "cnbLoginKeyword": "cnb login"
           }
         },
         "jira": {
@@ -15485,6 +15508,15 @@
           "cancel": "Cancel",
           "confirm": "Remove",
           "unknownHost": "Unknown host"
+        },
+        "cnb": {
+          "cli": {
+            "description": "Pull requests and issues via the cnb CLI.",
+            "notInstalled": "Install the cnb CLI, then sign in with cnb login.",
+            "notAuthenticated": "The cnb CLI is installed but not signed in. Run this command in a terminal:",
+            "unavailable": "CNB CLI status is not available in this runtime yet.",
+            "loginCommand": "cnb login"
+          }
         }
       },
       "right": {

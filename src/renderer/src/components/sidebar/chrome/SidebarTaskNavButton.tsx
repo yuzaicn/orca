@@ -93,6 +93,7 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
         preferredVisibleTaskProviders,
         {
           gitlabInstalled: preflightStatusCurrent && preflightStatus?.glab?.installed === true,
+          cnbInstalled: preflightStatusCurrent && preflightStatus?.cnb?.installed === true,
           linearConnected: linearStatus.connected === true
         },
         defaultTaskSource
@@ -102,7 +103,8 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
       linearStatus.connected,
       preferredVisibleTaskProviders,
       preflightStatusCurrent,
-      preflightStatus?.glab?.installed
+      preflightStatus?.glab?.installed,
+      preflightStatus?.cnb?.installed
     ]
   )
   const resolvedDefaultTaskSource = React.useMemo(

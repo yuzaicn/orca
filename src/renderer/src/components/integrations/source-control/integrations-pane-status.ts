@@ -5,7 +5,7 @@ export type GlabStatus = GhStatus
 export type BitbucketStatus = 'checking' | 'connected' | 'not-configured' | 'not-authenticated'
 export type AzureDevOpsStatus = 'checking' | 'configured' | 'not-configured' | 'not-authenticated'
 export type GiteaStatus = 'checking' | 'configured' | 'not-configured' | 'not-authenticated'
-export type PreflightRefreshProvider = 'gh' | 'glab' | 'bitbucket' | 'azureDevOps' | 'gitea'
+export type PreflightRefreshProvider = 'gh' | 'glab' | 'bitbucket' | 'azureDevOps' | 'gitea' | 'cnb'
 
 export type PreflightIntegrationStatuses = {
   ghStatus: GhStatus
@@ -19,6 +19,7 @@ export type PreflightIntegrationStatuses = {
   giteaAccount: string | null
   giteaBaseUrl: string | null
   giteaTokenConfigured: boolean
+  cnbStatus: GhStatus
 }
 
 type TokenApiPreflightStatus = {
@@ -76,6 +77,13 @@ function glabStatusFromPreflight(status: PreflightStatus['glab']): GlabStatus {
   return status.authenticated ? 'connected' : 'not-authenticated'
 }
 
+function cnbStatusFromPreflight(status: PreflightStatus['cnb']): GhStatus {
+  if (!status?.installed) {
+    return 'not-installed'
+  }
+  return status.authenticated ? 'connected' : 'not-authenticated'
+}
+
 function bitbucketStatusFromPreflight(status: PreflightStatus['bitbucket']): BitbucketStatus {
   if (!status?.configured) {
     return 'not-configured'
@@ -107,7 +115,8 @@ export function getPreflightIntegrationStatuses(
       giteaStatus: 'checking',
       giteaAccount: null,
       giteaBaseUrl: null,
-      giteaTokenConfigured: false
+      giteaTokenConfigured: false,
+      cnbStatus: 'checking'
     }
   }
 
@@ -137,6 +146,11 @@ export function getPreflightIntegrationStatuses(
     giteaStatus: maybeChecking('gitea', refreshingProviders, giteaStatusFromPreflight(gitea)),
     giteaAccount: gitea?.account ?? null,
     giteaBaseUrl: gitea?.baseUrl ?? null,
-    giteaTokenConfigured: gitea?.tokenConfigured ?? false
+    giteaTokenConfigured: gitea?.tokenConfigured ?? false,
+    cnbStatus: maybeChecking(
+      'cnb',
+      refreshingProviders,
+      cnbStatusFromPreflight(preflightStatus.cnb)
+    )
   }
 }

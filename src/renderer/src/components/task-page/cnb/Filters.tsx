@@ -7,12 +7,6 @@ import { RailPageFilterButton } from '@/components/rail-page/RailPageToolbar'
 import { TaskPageListBands } from '../ListBands'
 import { TaskPageRepositoryScope } from '../RepositoryScope'
 
-const CNB_STATE_FILTERS = [
-  { id: 'opened' as const, key: 'auto.components.TaskPage.cnb.opened', fallback: 'Open' },
-  { id: 'closed' as const, key: 'auto.components.TaskPage.cnb.closed', fallback: 'Closed' },
-  { id: 'all' as const, key: 'auto.components.TaskPage.cnb.all', fallback: 'All' }
-]
-
 function FilterChip({
   label,
   active,
@@ -62,17 +56,30 @@ export function TaskPageCnbFilters({
       </PopoverTrigger>
       <PopoverContent align="end">
         <div className="flex flex-wrap items-center gap-2 p-2">
-          {CNB_STATE_FILTERS.map(({ id, key, fallback }) => (
-            <FilterChip
-              key={id}
-              label={t(key, fallback)}
-              active={cnbFilter === id}
-              onSelect={() => {
-                setCnbFilter(id)
-                setCnbRefreshNonce((n) => n + 1)
-              }}
-            />
-          ))}
+          <FilterChip
+            label={t('auto.components.TaskPage.cnb.opened', 'Open')}
+            active={cnbFilter === 'opened'}
+            onSelect={() => {
+              setCnbFilter('opened')
+              setCnbRefreshNonce((n) => n + 1)
+            }}
+          />
+          <FilterChip
+            label={t('auto.components.TaskPage.cnb.closed', 'Closed')}
+            active={cnbFilter === 'closed'}
+            onSelect={() => {
+              setCnbFilter('closed')
+              setCnbRefreshNonce((n) => n + 1)
+            }}
+          />
+          <FilterChip
+            label={t('auto.components.TaskPage.cnb.all', 'All')}
+            active={cnbFilter === 'all'}
+            onSelect={() => {
+              setCnbFilter('all')
+              setCnbRefreshNonce((n) => n + 1)
+            }}
+          />
         </div>
       </PopoverContent>
     </Popover>

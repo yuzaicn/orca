@@ -91,6 +91,8 @@ export function useSmartWorkspaceFieldAvailability({
     () =>
       filterAvailableTaskProviders(['github', 'gitlab', 'linear'], {
         gitlabInstalled: gitlabSourceAvailable,
+        // shortcut: new-workspace source search doesn't surface CNB yet, add when it does
+        cnbInstalled: false,
         linearConnected: linearStatus.connected === true
       }),
     [gitlabSourceAvailable, linearStatus.connected]

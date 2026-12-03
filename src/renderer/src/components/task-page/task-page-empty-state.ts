@@ -1,7 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export type RepoBackedTaskEmptyStateProvider = 'github' | 'gitlab'
+export type RepoBackedTaskEmptyStateProvider = 'github' | 'gitlab' | 'cnb'
 
 export type RepoBackedTaskEmptyState = {
   title: string
@@ -37,6 +37,15 @@ export function getRepoBackedTaskEmptyState(
       description: t(
         'auto.components.taskPageEmptyState.changeQueryDescription',
         'Change the query or clear it.'
+      )
+    }
+  }
+  if (args.provider === 'cnb') {
+    return {
+      title: t('auto.components.TaskPage.cnb.emptyTitle', 'No CNB work items'),
+      description: t(
+        'auto.components.TaskPage.cnb.emptyDescription',
+        'No CNB issues or merge requests match this filter.'
       )
     }
   }

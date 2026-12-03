@@ -147,7 +147,7 @@ export const getSourceOptions = createLocalizedCatalog((): SourceOption[] => [
   },
   {
     id: 'cnb',
-    label: translate('auto.components.TaskPage.cnb', 'CNB'),
+    label: translate('auto.components.TaskPage.cnbSource', 'CNB'),
     Icon: ({ className }) => <GitBranch className={className} />
   }
 ])

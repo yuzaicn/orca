@@ -30,7 +30,7 @@ export function TaskPageCnbDialog({
           <DialogHeader>
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-1">
-                <DialogTitle className="text-xl font-semibold">{cnbDialogItem.title}</DialogTitle>
+                <DialogTitle>{cnbDialogItem.title}</DialogTitle>
                 <DialogDescription asChild>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <span>#{cnbDialogItem.number}</span>

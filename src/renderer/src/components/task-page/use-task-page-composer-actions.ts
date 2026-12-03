@@ -31,6 +31,7 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
     linearTaskSourceContext,
     jiraTaskSourceContext,
     gitlabDialogItem,
+    cnbDialogItem,
     dialogWorkItem,
     selectedLinearIssue,
     clearSelectedLinearIssue,
@@ -249,32 +250,22 @@ export function useTaskPageComposerActions(model: TaskPageJiraListEffectsModel) 
     hasJiraDetail: Boolean(selectedJiraIssue),
     hasLinearIssueDetail: Boolean(selectedLinearIssue),
     hasLinearProjectContext: Boolean(selectedLinearProject),
-    hasLinearViewContext: Boolean(selectedLinearCustomView)
+    hasLinearViewContext: Boolean(selectedLinearCustomView),
+    hasCnbDetail: Boolean(cnbDialogItem)
   })
-  const nextModel = model as typeof model & {
-    openComposerForLinearItem: typeof openComposerForLinearItem
-    handleUseLinearItem: typeof handleUseLinearItem
-    handleOpenOrUseLinearItem: typeof handleOpenOrUseLinearItem
-    handleLinearWorkspaceChange: typeof handleLinearWorkspaceChange
-    handleLinearTeamSelectionChange: typeof handleLinearTeamSelectionChange
-    handleLinearScopeOpen: typeof handleLinearScopeOpen
-    handleLinearAccessConnected: typeof handleLinearAccessConnected
-    openComposerForJiraItem: typeof openComposerForJiraItem
-    handleUseJiraItem: typeof handleUseJiraItem
-    handleUseCnbItem: typeof handleUseCnbItem
-    taskPageListChromeHidden: typeof taskPageListChromeHidden
-  }
-  nextModel.openComposerForLinearItem = openComposerForLinearItem
-  nextModel.handleUseLinearItem = handleUseLinearItem
-  nextModel.handleOpenOrUseLinearItem = handleOpenOrUseLinearItem
-  nextModel.handleLinearWorkspaceChange = handleLinearWorkspaceChange
-  nextModel.handleLinearTeamSelectionChange = handleLinearTeamSelectionChange
-  nextModel.handleLinearScopeOpen = handleLinearScopeOpen
-  nextModel.handleLinearAccessConnected = handleLinearAccessConnected
-  nextModel.openComposerForJiraItem = openComposerForJiraItem
-  nextModel.handleUseJiraItem = handleUseJiraItem
-  nextModel.handleUseCnbItem = handleUseCnbItem
-  nextModel.taskPageListChromeHidden = taskPageListChromeHidden
+  const nextModel = Object.assign(model, {
+    openComposerForLinearItem,
+    handleUseLinearItem,
+    handleOpenOrUseLinearItem,
+    handleLinearWorkspaceChange,
+    handleLinearTeamSelectionChange,
+    handleLinearScopeOpen,
+    handleLinearAccessConnected,
+    openComposerForJiraItem,
+    handleUseJiraItem,
+    handleUseCnbItem,
+    taskPageListChromeHidden
+  })
   return nextModel
 }
 export type TaskPageComposerActionsModel = ReturnType<typeof useTaskPageComposerActions>

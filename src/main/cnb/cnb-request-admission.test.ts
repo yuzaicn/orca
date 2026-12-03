@@ -10,7 +10,8 @@ describe('cnb request admission', () => {
     void fifth.then(() => {
       resolved = true
     })
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    // Flush the microtask queue so the fifth promise's .then callback runs if it resolved.
+    await new Promise<void>((resolve) => queueMicrotask(() => queueMicrotask(resolve)))
     expect(resolved).toBe(false)
     release()
     await fifth

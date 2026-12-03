@@ -133,6 +133,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
         preferredVisibleTaskProviders,
         {
           gitlabInstalled: preflightStatusCurrent && preflightStatus?.glab?.installed === true,
+          cnbInstalled: preflightStatusCurrent && preflightStatus?.cnb?.installed === true,
           linearConnected: linearConnected === true
         },
         defaultTaskSource
@@ -142,7 +143,8 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
       linearConnected,
       preferredVisibleTaskProviders,
       preflightStatusCurrent,
-      preflightStatus?.glab?.installed
+      preflightStatus?.glab?.installed,
+      preflightStatus?.cnb?.installed
     ]
   )
   const sourceOptions = getSourceOptions()

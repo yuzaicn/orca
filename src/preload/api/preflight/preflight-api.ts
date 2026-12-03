@@ -25,6 +25,8 @@ export type PreflightStatus = {
     baseUrl: string | null
     tokenConfigured: boolean
   }
+  /** Absent on payloads predating CNB support. */
+  cnb?: { installed: boolean; authenticated: boolean }
 }
 
 export type RefreshAgentsResult = {

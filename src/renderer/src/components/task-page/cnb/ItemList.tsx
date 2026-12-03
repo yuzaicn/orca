@@ -91,8 +91,7 @@ export function TaskPageCnbItemList({
                 <span className="text-xs text-muted-foreground">{updatedDate}</span>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
+                  size="icon-xs"
                   aria-label={t('auto.components.TaskPage.cnb.openExternal', 'Open in CNB')}
                   onClick={(e) => {
                     e.stopPropagation()
