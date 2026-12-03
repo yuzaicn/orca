@@ -29,11 +29,20 @@ export type JiraTaskProviderIdentity = {
   projectKey?: string | null
 }
 
+export type CnbTaskProviderIdentity = {
+  provider: 'cnb'
+  repoPath?: string | null
+  namespace?: string | null
+  repo?: string | null
+  host?: string | null
+}
+
 export type TaskProviderIdentity =
   | GitHubTaskProviderIdentity
   | GitLabTaskProviderIdentity
   | LinearTaskProviderIdentity
   | JiraTaskProviderIdentity
+  | CnbTaskProviderIdentity
 
 export function normalizeTaskProviderIdentity(
   provider: TaskProvider,
@@ -79,6 +88,14 @@ export function normalizeTaskProviderIdentity(
         siteUrl: normalizeNonEmptyString(raw.siteUrl),
         projectKey: normalizeNonEmptyString(raw.projectKey)
       }
+    case 'cnb':
+      return {
+        provider,
+        repoPath: normalizeNonEmptyString(raw.repoPath),
+        namespace: normalizeNonEmptyString(raw.namespace),
+        repo: normalizeNonEmptyString(raw.repo),
+        host: normalizeNonEmptyString(raw.host)
+      }
   }
 }
 
@@ -112,6 +129,10 @@ export function isStoredTaskProviderIdentity(provider: TaskProvider, identity: u
       )
     case 'jira':
       return ['siteId', 'siteUrl', 'projectKey'].every((key) => isNullableOptionalString(raw[key]))
+    case 'cnb':
+      return ['repoPath', 'namespace', 'repo', 'host'].every((key) =>
+        isNullableOptionalString(raw[key])
+      )
   }
 }
 
@@ -119,7 +140,8 @@ const TASK_PROVIDER_IDENTITY_FIELDS: Record<TaskProvider, readonly string[]> = {
   github: ['owner', 'repo', 'host'],
   gitlab: ['projectId', 'namespace', 'project', 'webUrl'],
   linear: ['workspaceId', 'workspaceName', 'teamId', 'teamKey'],
-  jira: ['siteId', 'siteUrl', 'projectKey']
+  jira: ['siteId', 'siteUrl', 'projectKey'],
+  cnb: ['repoPath', 'namespace', 'repo', 'host']
 }
 
 export function areTaskProviderIdentitiesEqual(
@@ -157,6 +179,8 @@ export function taskProviderIdentityCachePart(
       return [identity.workspaceId, identity.teamId ?? identity.teamKey].filter(Boolean).join('/')
     case 'jira':
       return [identity.siteId ?? identity.siteUrl, identity.projectKey].filter(Boolean).join('/')
+    case 'cnb':
+      return [identity.namespace, identity.repo].filter(Boolean).join('/')
   }
 }
 
