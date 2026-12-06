@@ -28,6 +28,7 @@ import { startDevStorageReclaim } from '../../worktree-storage/dev-storage-recla
 import {
   announceDevInstance,
   dropInheritedDevInstanceEnv,
+  getAppDataDir,
   resolveDevInstancePorts,
   resolveDevProfile,
   writeWorktreeProfileMarker
@@ -463,13 +464,20 @@ function getElectronExecutable() {
 }
 
 seedDevInstanceIdentityEnv()
-const devProfile = resolveDevProfile({
-  repoRoot,
-  instanceKey: process.env.ORCA_DEV_INSTANCE_KEY,
-  mode: requestedProfileMode
-})
-// Why: Electron main reads this; without it main falls back to the shared orca-dev profile.
-process.env.ORCA_DEV_USER_DATA_PATH = devProfile.userDataPath
+const hasExplicitDevProfile = Boolean(
+  process.env.ORCA_DEV_USER_DATA_PATH || requestedProfileMode || process.env.ORCA_DEV_PROFILE
+)
+const devProfile = hasExplicitDevProfile
+  ? resolveDevProfile({
+      repoRoot,
+      instanceKey: process.env.ORCA_DEV_INSTANCE_KEY,
+      mode: requestedProfileMode
+    })
+  : { kind: 'shared', userDataPath: path.join(getAppDataDir(), 'orca') }
+// Why: default dev to the official userData dir; only propagate ORCA_DEV_USER_DATA_PATH when explicitly overridden.
+if (hasExplicitDevProfile) {
+  process.env.ORCA_DEV_USER_DATA_PATH = devProfile.userDataPath
+}
 if (!isHelpOrVersion) {
   await prepareDevProfile(devProfile)
 }

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { prepareDevCliTerminalWrappers } from './dev-cli-terminal-wrapper.mjs'
-import { resolveDevCliUserDataPath } from '../instance-isolation/dev-instance-isolation.mjs'
+import { getAppDataDir } from '../instance-isolation/dev-instance-isolation.mjs'
 
 const scriptPath = realpathSync(import.meta.filename)
 const scriptDir = path.dirname(scriptPath)
@@ -20,8 +20,10 @@ if (!existsSync(cliEntry)) {
   process.exit(1)
 }
 
-// Why: target the profile this checkout's `pnpm dev` uses (per-worktree in linked worktrees).
-process.env.ORCA_USER_DATA_PATH = resolveDevCliUserDataPath({ repoRoot })
+// Why: dev defaults to the official userData dir unless ORCA_DEV_USER_DATA_PATH explicitly overrides it.
+process.env.ORCA_USER_DATA_PATH = process.env.ORCA_DEV_USER_DATA_PATH
+  ? path.resolve(process.env.ORCA_DEV_USER_DATA_PATH)
+  : path.join(getAppDataDir(), 'orca')
 // Why: in a session this is easy to mistake for the session's own CLI; stderr keeps stdout parseable.
 if (process.env.ORCA_CLI_COMMAND) {
   console.error(
