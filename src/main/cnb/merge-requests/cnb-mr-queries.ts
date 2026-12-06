@@ -1,11 +1,10 @@
 import type { ClassifiedError } from '../../../shared/errors/classified-error'
 import type { IssueSourcePreference } from '../../../shared/repository/repo-types'
-import { cnbExecFileAsync } from '../cnb-exec-file'
-import { classifyCnbError } from '../cnb-error-classification'
+import { CnbHttpClient } from '../cnb-http-client'
 import { acquire, release } from '../cnb-request-admission'
-import { parseCnbJsonList } from '../cnb-response-mapping'
 import {
   resolveIssueSource,
+  type CnbIssueSource,
   type CnbIssueSourceOptions
 } from '../issues/cnb-issue-source-resolution'
 
@@ -46,6 +45,8 @@ export type CnbMRListResult = {
   items: CnbMRInfo[]
   totalPages: number
   error?: ClassifiedError
+  /** The CNB project the items belong to. Present only when resolution succeeded. */
+  source?: CnbIssueSource
 }
 
 export const CNB_MR_PAGE_SIZE_MIN = 10
@@ -69,33 +70,40 @@ export async function listMergeRequests(
   preference?: IssueSourcePreference,
   query?: string,
   connectionId?: string | null,
-  localGitOptions: CnbIssueSourceOptions = {}
+  localGitOptions: CnbIssueSourceOptions = {},
+  token?: string
 ): Promise<CnbMRListResult> {
-  // `query` is accepted for parity with issue listing but not forwarded: CNB
-  // `pulls list-pulls` has no --keyword flag.
+  // `query` is accepted for parity with issue listing but not forwarded: CNB pulls endpoint has no keyword param.
   void query
   try {
     await acquire()
+
+    if (!token) {
+      return {
+        items: [],
+        totalPages: page,
+        error: { type: 'permission_denied', message: 'CNB token not configured' }
+      }
+    }
+
     const source = await resolveIssueSource(repoPath, preference, connectionId, localGitOptions)
     const clampedPerPage = clampCnbMRPageSize(perPage)
-    const { stdout } = await cnbExecFileAsync([
-      'pulls',
-      'list-pulls',
-      '--repo',
-      source.repoPath,
-      '--state',
-      state,
-      '--page',
-      String(page),
-      '--page-size',
-      String(clampedPerPage),
-      ...(source.host ? ['--host', source.host] : []),
-      '-v'
-    ])
-    const items = parseCnbJsonList<RawCnbMR>(stdout)
-    return { items, totalPages: inferCnbMRTotalPages(page, clampedPerPage, items.length) }
-  } catch (err) {
-    return { items: [], totalPages: page, error: classifyCnbError(err) }
+    const client = new CnbHttpClient({ token })
+
+    const params: Record<string, string | number> = {
+      page: String(page),
+      page_size: String(clampedPerPage),
+      state: state === 'opened' ? 'open' : state
+    }
+
+    const { data, error } = await client.get<RawCnbMR[]>(`/${source.repoPath}/-/pulls`, params)
+
+    if (error) {
+      return { items: [], totalPages: page, error }
+    }
+
+    const items = data ?? []
+    return { items, totalPages: inferCnbMRTotalPages(page, clampedPerPage, items.length), source }
   } finally {
     release()
   }

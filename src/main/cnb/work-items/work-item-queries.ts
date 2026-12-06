@@ -1,4 +1,5 @@
 import type { CnbIssueAuthor, CnbIssueLabel, RawCnbIssue } from '../issues/cnb-issue-queries'
+import type { RawCnbMR } from '../merge-requests/cnb-mr-queries'
 
 export type CnbWorkItem = {
   number: number
@@ -18,7 +19,7 @@ export function mapCnbIssueToWorkItem(
   host?: string | null
 ): CnbWorkItem {
   return {
-    number: raw.number ?? 0,
+    number: Number(raw.number) || Number(raw.id) || 0,
     title: raw.title ?? 'Untitled',
     state: raw.state ?? 'unknown',
     url: buildWebUrl(raw, repoPath, host),
@@ -27,6 +28,30 @@ export function mapCnbIssueToWorkItem(
     description: raw.body,
     author: extractAuthor(raw.author),
     authorAvatarUrl: extractAuthorAvatar(raw.author)
+  }
+}
+
+export function mapCnbMRToWorkItem(
+  raw: RawCnbMR,
+  repoPath: string,
+  host?: string | null
+): CnbWorkItem {
+  const num = Number(raw.number) || Number(raw.id) || 0
+  const effectiveHost = host || 'cnb.cool'
+  const url =
+    raw.web_url && typeof raw.web_url === 'string'
+      ? raw.web_url
+      : `https://${effectiveHost}/${repoPath}/-/pulls/${num}`
+  return {
+    number: num,
+    title: raw.title ?? 'Untitled',
+    state: raw.state ?? 'unknown',
+    url,
+    labels: extractLabels(raw.labels as (CnbIssueLabel | string)[] | undefined),
+    updatedAt: raw.updated_at,
+    description: raw.body,
+    author: extractAuthor(raw.author as CnbIssueAuthor | string | undefined),
+    authorAvatarUrl: extractAuthorAvatar(raw.author as CnbIssueAuthor | string | undefined)
   }
 }
 

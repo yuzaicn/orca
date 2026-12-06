@@ -46,6 +46,7 @@ import {
   type InstalledAgentDetectionOptions
 } from './installed-agent-detection'
 import { isCnbAuthenticated, isGlabAuthenticated } from './cnb-preflight-auth'
+import { readCnbToken } from '../cnb/cnb-token-store'
 export { detectAgentCommandsOnHost } from './agent-command-detection'
 export {
   detectInstalledAgents,
@@ -311,7 +312,12 @@ async function executePreflightCheck(
     await Promise.all([
       ghProbe.installed ? isGhAuthenticated(ghProbe) : Promise.resolve(false),
       glabProbe.installed ? isGlabAuthenticated(glabProbe) : Promise.resolve(false),
-      cnbProbe.installed ? isCnbAuthenticated(cnbProbe) : Promise.resolve(false),
+      (async () => {
+        const tokenResult = await readCnbToken()
+        return tokenResult.status === 'found'
+          ? isCnbAuthenticated(cnbProbe, tokenResult.token)
+          : false
+      })(),
       getBitbucketAuthStatus(),
       getAzureDevOpsAuthStatus(),
       getGiteaAuthStatus()
@@ -321,7 +327,7 @@ async function executePreflightCheck(
     git: { installed: gitProbe.installed },
     gh: { installed: ghProbe.installed, authenticated: ghAuthenticated },
     glab: { installed: glabProbe.installed, authenticated: glabAuthenticated },
-    cnb: { installed: cnbProbe.installed, authenticated: cnbAuthenticated },
+    cnb: { installed: cnbAuthenticated, authenticated: cnbAuthenticated },
     bitbucket,
     azureDevOps,
     gitea

@@ -1,10 +1,12 @@
 import type { ClassifiedError } from '../../../shared/errors/classified-error'
 import type { IssueSourcePreference } from '../../../shared/repository/repo-types'
-import { cnbExecFileAsync } from '../cnb-exec-file'
-import { classifyCnbError } from '../cnb-error-classification'
+import { CnbHttpClient } from '../cnb-http-client'
 import { acquire, release } from '../cnb-request-admission'
-import { parseCnbJsonList } from '../cnb-response-mapping'
-import { resolveIssueSource, type CnbIssueSourceOptions } from './cnb-issue-source-resolution'
+import {
+  resolveIssueSource,
+  type CnbIssueSource,
+  type CnbIssueSourceOptions
+} from './cnb-issue-source-resolution'
 
 export type IssueListState = 'opened' | 'closed' | 'all'
 
@@ -41,6 +43,8 @@ export type CnbIssueListResult = {
   items: CnbIssueInfo[]
   totalPages: number
   error?: ClassifiedError
+  /** The CNB project the items belong to. Present only when resolution succeeded. */
+  source?: CnbIssueSource
 }
 
 export const CNB_PAGE_SIZE_MIN = 10
@@ -64,31 +68,42 @@ export async function listIssues(
   assignee?: string,
   connectionId?: string | null,
   localGitOptions: CnbIssueSourceOptions = {},
-  page = 1
+  page = 1,
+  token?: string
 ): Promise<CnbIssueListResult> {
   try {
     await acquire()
+
+    if (!token) {
+      return {
+        items: [],
+        totalPages: page,
+        error: { type: 'permission_denied', message: 'CNB token not configured' }
+      }
+    }
+
     const source = await resolveIssueSource(repoPath, preference, connectionId, localGitOptions)
     const perPage = clampCnbPageSize(limit)
-    const { stdout } = await cnbExecFileAsync([
-      'issues',
-      'list-issues',
-      '--repo',
-      source.repoPath,
-      '--state',
-      state,
-      '--page',
-      String(page),
-      '--page-size',
-      String(perPage),
-      ...(assignee === '@me' ? ['--assignees', 'me'] : []),
-      ...(source.host ? ['--host', source.host] : []),
-      '-v'
-    ])
-    const items = parseCnbJsonList<RawCnbIssue>(stdout)
-    return { items, totalPages: inferCnbTotalPages(page, perPage, items.length) }
-  } catch (err) {
-    return { items: [], totalPages: page, error: classifyCnbError(err) }
+    const client = new CnbHttpClient({ token })
+
+    const params: Record<string, string | number> = {
+      page: String(page),
+      page_size: String(perPage),
+      state: state === 'opened' ? 'open' : state
+    }
+
+    if (assignee === '@me') {
+      params.assignees = 'me'
+    }
+
+    const { data, error } = await client.get<RawCnbIssue[]>(`/${source.repoPath}/-/issues`, params)
+
+    if (error) {
+      return { items: [], totalPages: page, error }
+    }
+
+    const items = data ?? []
+    return { items, totalPages: inferCnbTotalPages(page, perPage, items.length), source }
   } finally {
     release()
   }

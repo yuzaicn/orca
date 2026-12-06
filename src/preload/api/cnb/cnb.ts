@@ -7,6 +7,22 @@ export type CnbRepoSelectorArgs = {
   sourceContext?: TaskSourceContext | null
 }
 
+export type CnbConfigureTokenResult = {
+  ok: boolean
+  cleared: boolean
+}
+
+export type CnbConnectionTestResult = {
+  authenticated: boolean
+  username?: string
+  error?: {
+    type: string
+    message: string
+    code?: string
+    detail?: string
+  }
+}
+
 export const cnbApi = {
   listIssues: (
     args: CnbRepoSelectorArgs & {
@@ -26,7 +42,12 @@ export const cnbApi = {
       query?: string | null
       connectionId?: string | null
     }
-  ) => ipcRenderer.invoke('cnb:list-merge-requests', args)
+  ) => ipcRenderer.invoke('cnb:list-merge-requests', args),
+
+  configureToken: (args: { token?: string | null }): Promise<CnbConfigureTokenResult> =>
+    ipcRenderer.invoke('cnb:configure-token', args),
+
+  testConnection: (): Promise<CnbConnectionTestResult> => ipcRenderer.invoke('cnb:test-connection')
 }
 
 export type CnbApi = typeof cnbApi

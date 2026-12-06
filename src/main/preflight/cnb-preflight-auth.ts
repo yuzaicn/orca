@@ -1,5 +1,4 @@
-import { cnbExecFileAsync } from '../cnb/cnb-exec-file'
-import { parseCnbStatus } from '../cnb/cnb-response-mapping'
+import { CnbHttpClient } from '../cnb/cnb-http-client'
 import {
   execCommandInWslOrThrow,
   execLocalPreflightCommandOrThrow
@@ -12,15 +11,18 @@ type CommandRuntimeForAuth = {
   binary?: string
 }
 
-// CNB reports auth state on stdout; a failed status call is treated as unauthenticated.
+// Probe GET /user with the token; any non-error response means authenticated.
 export async function isCnbAuthenticated(
-  probe: Pick<CommandRuntimeForAuth, 'wslTarget' | 'binary'>
+  _probe: Pick<CommandRuntimeForAuth, 'wslTarget' | 'binary'>,
+  token?: string
 ): Promise<boolean> {
+  if (!token) {
+    return false
+  }
   try {
-    const { stdout } = await (probe.wslTarget
-      ? execCommandInWslOrThrow(probe.wslTarget, `${quotePosixShell('cnb')} status`)
-      : cnbExecFileAsync(['status']))
-    return parseCnbStatus(stdout).authenticated
+    const client = new CnbHttpClient({ token })
+    const { error } = await client.get('/user')
+    return !error
   } catch {
     return false
   }

@@ -41,7 +41,10 @@ export function useCnbLoading(model: CnbLoadingInput): void {
 
   useEffect(() => {
     if (selectedRepos.length === 0) {
+      // Why: clearing the dedup token too. The same repo reselected later must refetch, not reuse a token whose results were just wiped.
+      appliedRef.current = null
       setCnbItems([])
+      setCnbListQueryKey(null)
       setCnbLoading(false)
       setCnbError(null)
       return
@@ -59,8 +62,6 @@ export function useCnbLoading(model: CnbLoadingInput): void {
       appliedRef.current = appliedToken
       return
     }
-    appliedRef.current = appliedToken
-    setCnbListQueryKey(nextQueryKey)
     setCnbLoading(true)
     setCnbError(null)
 
@@ -86,6 +87,9 @@ export function useCnbLoading(model: CnbLoadingInput): void {
         if (cancelled) {
           return
         }
+        // Why: record only after results land. A run cancelled before this (StrictMode remounts the effect once) must not block the rerun, and the query key must not claim results that never arrived.
+        appliedRef.current = appliedToken
+        setCnbListQueryKey(nextQueryKey)
         const items: CnbWorkItem[] = []
         const errors: string[] = []
         for (const result of results) {
