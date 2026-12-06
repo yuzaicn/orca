@@ -18,14 +18,19 @@ export function selectRepoOnTurnedOffWslHost(
   state: Pick<AppState, 'settings' | 'runtimeEnvironments' | 'wslHostStatuses'>,
   repo: Pick<Repo, 'executionHostId' | 'connectionId'>
 ): boolean {
-  if (isWslHostsSettingOn(state.settings)) {
-    return false
-  }
   const host = parseExecutionHostId(getRepoExecutionHostId(repo))
-  if (host?.kind !== 'runtime') {
+  return host?.kind === 'runtime' && selectWslHostAwaitingUserConnect(state, host.environmentId)
+}
+
+/** A saved WSL host not dialed while the setting is off: only the user's Connect connects it. */
+export function selectWslHostAwaitingUserConnect(
+  state: Pick<AppState, 'settings' | 'runtimeEnvironments' | 'wslHostStatuses'>,
+  environmentId: string | null | undefined
+): boolean {
+  if (!environmentId || isWslHostsSettingOn(state.settings)) {
     return false
   }
-  const environment = state.runtimeEnvironments.find((entry) => entry.id === host.environmentId)
+  const environment = state.runtimeEnvironments.find((entry) => entry.id === environmentId)
   if (!environment || !isWslHostRuntimeEnvironment(environment)) {
     return false
   }
