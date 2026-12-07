@@ -255,7 +255,7 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
       attempted ||= eligible
       return eligible
     })
-    return contextHooks.rebindSessionTabContextBindings(this, chat.sessionId, tabId, attempted)
+    return attempted
   }
 
   captureStructuredAgentSessionPresentation(sessionId: string) {
@@ -275,14 +275,14 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
       currentRaw: () => this.currentLocalStructuredSessionPresentation(sessionId),
       eligible: () => this.passiveStructuredSessionTabChangeEligible({ close: sessionId })
     })
-    if (ORCA_LAYOUT_OWNER_IS_MAIN) {
-      this.queueChatTabChanges(changesNow)
-    } else {
-      for (const queued of changesNow()) {
-        this.changeWindowlessChatTabs(queued.worktreeId, [queued.change], queued.eligible)
-      }
-    }
-    contextHooks.detachSessionTabTargets(this, sessionId, targets)
+    const queued = ORCA_LAYOUT_OWNER_IS_MAIN
+      ? this.queueChatTabChanges(changesNow)
+      : Promise.all(
+          changesNow().map((q) =>
+            this.changeWindowlessChatTabs(q.worktreeId, [q.change], q.eligible)
+          )
+        )
+    contextHooks.detachSessionTabTargetsAfter(this, sessionId, targets, queued, 'removeSavedTabs')
   }
 
   // A window saves its own layout whole, chat tabs included; only a host with none saves them here.

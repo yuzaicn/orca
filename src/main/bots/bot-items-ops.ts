@@ -57,6 +57,7 @@ export const BOT_ITEMS_OPS = [
   'rebindContextBindings',
   'closeContextBindings',
   'listContextBindings',
+  'listItemsByContext',
   'backfillOriginContextBindings'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 

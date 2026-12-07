@@ -96,9 +96,21 @@ function buildFilterWhere(
     clauses.push(`${prefix}session_id = ?`)
     params.push(filter.sessionId)
   }
+  if (filter.botId !== undefined) {
+    clauses.push(`${prefix}bot_id = ?`)
+    params.push(filter.botId)
+  }
   if (filter.groupId !== undefined) {
     clauses.push(`${prefix}group_id = ?`)
     params.push(filter.groupId)
+  }
+  if (filter.role !== undefined) {
+    clauses.push(`${prefix}role = ?`)
+    params.push(filter.role)
+  }
+  if (filter.state !== undefined) {
+    clauses.push(`${prefix}state = ?`)
+    params.push(filter.state)
   }
   if (clauses.length === 0) {
     return null
@@ -130,11 +142,24 @@ export function upsertItemContextBinding(
          updated_at = excluded.updated_at,
          detached_at = NULL,
          closed_at = NULL
+       WHERE excluded.updated_at >= item_context_bindings.updated_at
        RETURNING id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
          created_at, updated_at, detached_at, closed_at`
     )
     .get(input.itemUid, input.role, groupId, input.botId, input.sessionId, tabId, tabKind, now, now)
-  return bindingRecordOf(row as RawBindingRow)
+  if (row) {
+    return bindingRecordOf(row as RawBindingRow)
+  }
+  // Conflict skipped because existing row has a newer updated_at: return the current row unchanged.
+  const existing = db
+    .prepare(
+      `SELECT id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
+         created_at, updated_at, detached_at, closed_at
+       FROM item_context_bindings
+       WHERE item_uid = ? AND role = ? AND session_id = ? AND tab_key = COALESCE(?, '')`
+    )
+    .get(input.itemUid, input.role, input.sessionId, tabId)
+  return bindingRecordOf(existing as RawBindingRow)
 }
 
 export type BotItemExecutionBinding = {
@@ -243,23 +268,16 @@ export function closeItemContextBindings(
 
 export function listItemContextBindings(
   db: SyncDatabase,
-  filter: BotItemContextBindingFilter & { state?: BotItemContextBindingState } = {}
+  filter: BotItemContextBindingFilter = {}
 ): BotItemContextBindingRecord[] {
   const where = buildFilterWhere(filter)
-  const clauses: string[] = where ? [where.clause] : []
-  const params: string[] = where ? [...where.params] : []
-  if (filter.state !== undefined) {
-    clauses.push('state = ?')
-    params.push(filter.state)
-  }
-  const sql =
-    clauses.length > 0
-      ? `SELECT id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
-           created_at, updated_at, detached_at, closed_at
-         FROM item_context_bindings WHERE ${clauses.join(' AND ')} ORDER BY id ASC`
-      : `SELECT id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
-           created_at, updated_at, detached_at, closed_at
-         FROM item_context_bindings ORDER BY id ASC`
-  const rows = db.prepare(sql).all(...params) as RawBindingRow[]
+  const sql = where
+    ? `SELECT id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
+         created_at, updated_at, detached_at, closed_at
+       FROM item_context_bindings WHERE ${where.clause} ORDER BY id ASC`
+    : `SELECT id, item_uid, role, group_id, bot_id, session_id, tab_id, tab_kind, state,
+         created_at, updated_at, detached_at, closed_at
+       FROM item_context_bindings ORDER BY id ASC`
+  const rows = db.prepare(sql).all(...(where?.params ?? [])) as RawBindingRow[]
   return rows.map(bindingRecordOf)
 }

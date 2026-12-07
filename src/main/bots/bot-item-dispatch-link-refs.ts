@@ -45,6 +45,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   rebindContextBindings: 'neutral',
   closeContextBindings: 'neutral',
   listContextBindings: 'neutral',
+  listItemsByContext: 'neutral',
   backfillOriginContextBindings: 'neutral',
   // Writes that never insert rows into item_links
   set: 'write',

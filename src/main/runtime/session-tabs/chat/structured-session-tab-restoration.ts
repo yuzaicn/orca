@@ -37,6 +37,7 @@ import type { TerminalProcessInspection as PtyProcessInspection } from '../../..
 import type { MainSessionTabRows } from '../layout/main-session-tab-rows'
 import { isReopenedChatTabId } from '../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import { windowOwns } from '../person/person-workspace-target'
+import { rebindSessionTabContextBindings } from '../../../bots/bot-item-context-hooks'
 
 export type AgentLaunchScope = Parameters<
   OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce['getAgentLaunchPlatformForWorkspace']
@@ -200,6 +201,7 @@ export abstract class OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce exten
             : [{ worktreeId: input.workspaceId, tabId }]
       }
     })
+    rebindSessionTabContextBindings(this, input.sessionId, tabId)
   }
 
   /** The caller owns the store write; this publishes only its current raw surface. */

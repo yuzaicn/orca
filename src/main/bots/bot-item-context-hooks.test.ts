@@ -4,7 +4,10 @@ import { deleteBotGroup } from './bot-group-membership'
 import {
   detachSessionsContextBindings,
   detachSessionTabContextBindings,
-  rebindSessionTabContextBindings
+  detachSessionTabTargets,
+  drainContextBindingHooksForSession,
+  rebindSessionTabContextBindings,
+  switchSessionTabCurrentContextBindings
 } from './bot-item-context-hooks'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import type { BotGroup } from '../../shared/bots/bot-group'
@@ -36,6 +39,13 @@ function fakeRemote(store: BotItemsStore) {
     ),
     rebindContextBindings: vi.fn((filter: { tabId?: string; sessionId?: string }) =>
       Promise.resolve(store.rebindContextBindings(filter))
+    ),
+    listContextBindings: vi.fn((filter?: Parameters<BotItemsStore['listContextBindings']>[0]) =>
+      Promise.resolve(store.listContextBindings(filter))
+    ),
+    switchCurrentContextBinding: vi.fn(
+      (input: Parameters<BotItemsStore['switchCurrentContextBinding']>[0]) =>
+        Promise.resolve(store.switchCurrentContextBinding(input))
     )
   }
 }
@@ -123,7 +133,7 @@ describe('item_context_bindings external lifecycle hooks', () => {
     store.close(closedUid, 'done', 'done', BOT, undefined, 1100)
 
     detachSessionTabContextBindings(runtime, 'sess-tab', ['tab-1'])
-    await Promise.resolve()
+    await drainContextBindingHooksForSession('sess-tab')
 
     expect(store.get(openUid)?.status).toBe('working')
     expect(
@@ -134,7 +144,7 @@ describe('item_context_bindings external lifecycle hooks', () => {
     ).toBe(true)
 
     rebindSessionTabContextBindings(runtime, 'sess-tab', 'tab-1')
-    await Promise.resolve()
+    await drainContextBindingHooksForSession('sess-tab')
 
     expect(store.listContextBindings({ itemUid: openUid }).every((b) => b.state === 'active')).toBe(
       true
@@ -145,7 +155,7 @@ describe('item_context_bindings external lifecycle hooks', () => {
     store.dispose()
   })
 
-  it('detaches leaving member sessions and swallows store errors safely', async () => {
+  it('detaches leaving member sessions and logs warnings on store errors without throwing', async () => {
     const store = BotItemsStore.open(':memory:')
     const remote = fakeRemote(store)
     const { uid } = store.add(
@@ -167,12 +177,12 @@ describe('item_context_bindings external lifecycle hooks', () => {
     )
 
     detachSessionsContextBindings({ store: () => remote }, [{ sessionId: 'bot-group-member-2' }])
-    await Promise.resolve()
+    await drainContextBindingHooksForSession('bot-group-member-2')
     expect(store.listContextBindings({ itemUid: uid }).every((b) => b.state === 'detached')).toBe(
       true
     )
 
-    // Throwing store never breaks callers
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(() =>
       detachSessionTabContextBindings(
         {
@@ -186,6 +196,146 @@ describe('item_context_bindings external lifecycle hooks', () => {
         ['tab-x']
       )
     ).not.toThrow()
+    await drainContextBindingHooksForSession('sess-x')
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[bot-item-context-hooks] detach-session-tabs failed'),
+      expect.any(Error)
+    )
+    warnSpy.mockRestore()
     store.dispose()
+  })
+
+  it('keeps other tabs of same session unaffected on partial detach and targeted rebind', async () => {
+    const store = BotItemsStore.open(':memory:')
+    const remote = fakeRemote(store)
+    const runtime = { botItems: { store: () => remote } }
+
+    const uidA = store.add(
+      {
+        ownerBotId: 'bot-1',
+        chatId: 'sess-shared',
+        source: { kind: 'home', title: null },
+        title: 'Tab A item',
+        status: 'working',
+        links: [],
+        initialBinding: { sessionId: 'sess-shared', tabId: 'tab-a', tabKind: 'chat' }
+      },
+      BOT,
+      1000
+    ).uid
+    const uidB = store.add(
+      {
+        ownerBotId: 'bot-1',
+        chatId: 'sess-shared',
+        source: { kind: 'home', title: null },
+        title: 'Tab B item',
+        status: 'working',
+        links: [],
+        initialBinding: { sessionId: 'sess-shared', tabId: 'tab-b', tabKind: 'chat' }
+      },
+      BOT,
+      1000
+    ).uid
+
+    // Closing only tab-a must NOT detach tab-b.
+    detachSessionTabTargets(runtime, 'sess-shared', [{ tabId: 'tab-a' }])
+    await drainContextBindingHooksForSession('sess-shared')
+    expect(store.listContextBindings({ itemUid: uidA }).every((b) => b.state === 'detached')).toBe(
+      true
+    )
+    expect(store.listContextBindings({ itemUid: uidB }).every((b) => b.state === 'active')).toBe(
+      true
+    )
+
+    // Close tab-b too, then reopen only tab-a: tab-b must stay detached.
+    detachSessionTabTargets(runtime, 'sess-shared', [{ tabId: 'tab-b' }])
+    rebindSessionTabContextBindings(runtime, 'sess-shared', 'tab-a')
+    await drainContextBindingHooksForSession('sess-shared')
+
+    expect(store.listContextBindings({ itemUid: uidA }).every((b) => b.state === 'active')).toBe(
+      true
+    )
+    expect(store.listContextBindings({ itemUid: uidB }).every((b) => b.state === 'detached')).toBe(
+      true
+    )
+    store.dispose()
+  })
+
+  it('serializes detach, rebind, and switch operations per sessionId in FIFO order', async () => {
+    const order: string[] = []
+    let releaseFirst!: () => void
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+
+    const runtime = {
+      botItems: {
+        store: () => ({
+          detachContextBindings: vi.fn(async () => {
+            order.push('detach:start')
+            await firstGate
+            order.push('detach:end')
+            return 1
+          }),
+          rebindContextBindings: vi.fn(async () => {
+            order.push('rebind')
+            return 1
+          }),
+          listContextBindings: vi.fn(async () => {
+            order.push('switch:list')
+            return [
+              {
+                id: 1,
+                itemUid: 'item-1',
+                role: 'current' as const,
+                groupId: null,
+                botId: 'bot-1',
+                sessionId: 'sess-serial',
+                tabId: 'tab-1',
+                tabKind: 'chat' as const,
+                state: 'active' as const,
+                createdAt: 1,
+                updatedAt: 1,
+                detachedAt: null,
+                closedAt: null
+              }
+            ]
+          }),
+          switchCurrentContextBinding: vi.fn(async () => {
+            order.push('switch:write')
+            return {
+              id: 2,
+              itemUid: 'item-1',
+              role: 'current' as const,
+              groupId: null,
+              botId: 'bot-1',
+              sessionId: 'sess-serial',
+              tabId: 'tab-2',
+              tabKind: 'chat' as const,
+              state: 'active' as const,
+              createdAt: 2,
+              updatedAt: 2,
+              detachedAt: null,
+              closedAt: null
+            }
+          })
+        })
+      }
+    }
+
+    detachSessionTabContextBindings(runtime, 'sess-serial', ['tab-1'])
+    rebindSessionTabContextBindings(runtime, 'sess-serial', 'tab-1')
+    switchSessionTabCurrentContextBindings(runtime, {
+      sessionId: 'sess-serial',
+      sourceTabId: 'tab-1',
+      targetTabId: 'tab-2'
+    })
+
+    await Promise.resolve()
+    expect(order).toEqual(['detach:start'])
+    releaseFirst()
+    await drainContextBindingHooksForSession('sess-serial')
+
+    expect(order).toEqual(['detach:start', 'detach:end', 'rebind', 'switch:list', 'switch:write'])
   })
 })

@@ -258,4 +258,60 @@ describe('item_context_bindings repository & state machine', () => {
     expect(rows.every((r) => r.state === 'closed' && r.closedAt === 200)).toBe(true)
     store.dispose()
   })
+
+  it('rejects stale out-of-order upserts whose updatedAt is older than the stored row', () => {
+    const store = openStore()
+    const uid = addItem(store)
+
+    const newer = store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'current',
+        groupId: 'grp-new',
+        botId: 'bot-new',
+        sessionId: 's1',
+        tabId: 't1',
+        tabKind: 'group_room'
+      },
+      500
+    )
+    expect(newer.updatedAt).toBe(500)
+    expect(newer.groupId).toBe('grp-new')
+
+    // Stale write arriving late with older timestamp must not overwrite newer row.
+    const stale = store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'current',
+        groupId: 'grp-old',
+        botId: 'bot-old',
+        sessionId: 's1',
+        tabId: 't1',
+        tabKind: 'chat'
+      },
+      400
+    )
+    expect(stale.updatedAt).toBe(500)
+    expect(stale.groupId).toBe('grp-new')
+    expect(stale.botId).toBe('bot-new')
+    expect(stale.tabKind).toBe('group_room')
+
+    // Equal or newer timestamp still updates normally.
+    const equal = store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'current',
+        groupId: 'grp-eq',
+        botId: 'bot-eq',
+        sessionId: 's1',
+        tabId: 't1',
+        tabKind: 'terminal'
+      },
+      500
+    )
+    expect(equal.updatedAt).toBe(500)
+    expect(equal.groupId).toBe('grp-eq')
+    expect(equal.tabKind).toBe('terminal')
+    store.dispose()
+  })
 })

@@ -21,6 +21,7 @@ import type { WorkspaceLayout } from '../../../../shared/workspace-layout/worksp
 import type { CommandOf } from '../../../../shared/workspace-layout/workspace-layout-command-types'
 import { isPaneColumnSplitDropNoOp } from '../../../../shared/workspace-layout/tab-groups/pane-column-split-drop-no-op'
 import { selectMobileSessionTab } from './mobile-session-tab-selection'
+import { switchSessionTabCurrentContextBindings } from '../../../bots/bot-item-context-hooks'
 
 export abstract class OrcaRuntimeWithMainLayoutTabMoves extends OrcaRuntimeWithMainLayoutRenames {
   protected abstract toMobileSessionTabsResult(
@@ -92,6 +93,14 @@ export abstract class OrcaRuntimeWithMainLayoutTabMoves extends OrcaRuntimeWithM
       }
       if (command.type === 'splitGroup' && reply.result.groupId) {
         this.selectSplitTab(worktreeId, workspace, command.tabId)
+      }
+      const movedTab = workspace.tabs.find((tab) => tab.id === command.tabId)
+      if (movedTab?.kind === 'agent-session') {
+        switchSessionTabCurrentContextBindings(this, {
+          sessionId: movedTab.entityId,
+          sourceTabId: move.tabId,
+          targetTabId: command.tabId
+        })
       }
     }
     return { moved: true }

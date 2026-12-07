@@ -274,4 +274,19 @@ export class BotItemsReads extends BotItemsTables {
       this.db.exec('ROLLBACK')
     }
   }
+
+  /** Batch-loads distinct items by uid in one SQL query (newest activity first). */
+  itemsByUids(uids: readonly string[]): BotItemRecord[] {
+    if (uids.length === 0) {
+      return []
+    }
+    return this.db
+      .prepare(
+        `SELECT * FROM items
+         WHERE uid IN (SELECT value FROM json_each(?))
+         ORDER BY last_activity_at DESC, number DESC`
+      )
+      .all(JSON.stringify(uids))
+      .map(itemRecordOf)
+  }
 }

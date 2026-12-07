@@ -20,8 +20,7 @@ import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import type { BotItemListQuery } from './bot-items-reads'
 import type {
   BotItemContextBindingFilter,
-  BotItemContextBindingInput,
-  BotItemContextBindingState
+  BotItemContextBindingInput
 } from '../../shared/bots/bot-item-context-bindings'
 import {
   closeItemContextBindings,
@@ -124,9 +123,12 @@ export class BotItemsStore extends BotItemsOwner {
   ) => this.transaction(() => rebindItemContextBindings(this.db, filter, now))
   closeContextBindings = (itemUid: string, now = Date.now()) =>
     this.transaction(() => closeItemContextBindings(this.db, itemUid, now))
-  listContextBindings = (
-    filter: BotItemContextBindingFilter & { state?: BotItemContextBindingState } = {}
-  ) => listItemContextBindings(this.db, filter)
+  listContextBindings = (filter: BotItemContextBindingFilter = {}) =>
+    listItemContextBindings(this.db, filter)
+  listItemsByContext = (filter: BotItemContextBindingFilter) => {
+    const bindings = listItemContextBindings(this.db, filter)
+    return { bindings, items: this.itemsByUids([...new Set(bindings.map((b) => b.itemUid))]) }
+  }
   backfillOriginContextBindings = (
     groupBySession: Readonly<Record<string, string>>,
     now = Date.now()

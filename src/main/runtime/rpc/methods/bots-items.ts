@@ -34,6 +34,7 @@ import { itemsAccess, itemsReader, itemsWriter } from './bots-items-caller'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
 import { BOT_ITEMS_OWNER_METHODS } from './bots-items-owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
+import { BOT_ITEMS_LIST_BY_CONTEXT } from './bots-items-context-methods'
 import {
   botNamed,
   pageSize,
@@ -290,5 +291,6 @@ export const BOT_ITEMS_METHODS = [
   ...BOT_ITEMS_OWNER_METHODS,
   OWNER_REASSIGN,
   LIST,
+  BOT_ITEMS_LIST_BY_CONTEXT,
   SHOW
 ]

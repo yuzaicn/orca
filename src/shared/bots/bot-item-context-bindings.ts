@@ -43,8 +43,11 @@ export type BotItemContextBindingInput = {
 export type BotItemContextBindingFilter = {
   tabId?: string
   sessionId?: string
+  botId?: string
   groupId?: string
   itemUid?: string
+  role?: BotItemContextBindingRole
+  state?: BotItemContextBindingState
 }
 
 export type BotGroupSessionShape = {

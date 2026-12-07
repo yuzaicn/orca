@@ -216,6 +216,7 @@ import {
   ConnectorConnectWait
 } from './bots-connector-setup-params'
 import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
+import { BotItemsListByContext } from './bots-items-context-params'
 import {
   BotItemsAdd,
   BotItemsCancel,
@@ -1465,6 +1466,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.done': BotItemsDone,
   'bots.items.link': BotItemsLink,
   'bots.items.list': BotItemsList,
+  'bots.items.listByContext': BotItemsListByContext,
   'bots.items.owner.comment': BotItemsOwnerComment,
   'bots.items.owner.list': BotItemsOwnerList,
   'bots.items.owner.mark': BotItemsOwnerMark,
