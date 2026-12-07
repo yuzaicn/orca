@@ -48,9 +48,9 @@ describe('structured session tab rebind & detach lifecycle fixes', () => {
       1000
     )
     store.detachContextBindings({ tabId: 'tab-desktop-1' }, 1100)
-    expect(store.listContextBindings({ itemUid: uid }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const afterDetach = store.listContextBindings({ itemUid: uid })
+    expect(afterDetach.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(afterDetach.find((b) => b.role === 'current')?.state).toBe('detached')
 
     const fakeRuntime = {
       botItems: { store: () => remote },
@@ -208,9 +208,9 @@ describe('structured session tab rebind & detach lifecycle fixes', () => {
     await new Promise((r) => setTimeout(r, 10))
     await drainContextBindingHooksForSession('sess-multi')
 
-    expect(store.listContextBindings({ itemUid: uid1 }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const uid1After = store.listContextBindings({ itemUid: uid1 })
+    expect(uid1After.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(uid1After.find((b) => b.role === 'current')?.state).toBe('detached')
     expect(store.listContextBindings({ itemUid: uid2 }).every((b) => b.state === 'active')).toBe(
       true
     )

@@ -19,7 +19,7 @@ export type BotItemsContextBindingHost = {
     ) => Promise<BotItemContextBindingRecord[]>
     switchCurrentContextBinding?: (
       input: Omit<BotItemContextBindingInput, 'role'>
-    ) => Promise<BotItemContextBindingRecord>
+    ) => Promise<BotItemContextBindingRecord | null>
   }
 }
 

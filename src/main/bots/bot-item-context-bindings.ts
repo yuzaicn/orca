@@ -179,12 +179,24 @@ export function recordWorkerExecutionBinding(
   if (!execution?.sessionId) {
     return
   }
+  const resolvedGroupId =
+    execution.groupId ??
+    (
+      db
+        .prepare(
+          `SELECT group_id FROM item_context_bindings
+           WHERE item_uid = ? AND role = 'origin' AND group_id IS NOT NULL
+           ORDER BY id ASC LIMIT 1`
+        )
+        .get(itemUid) as { group_id: string | null } | undefined
+    )?.group_id ??
+    null
   upsertItemContextBinding(
     db,
     {
       itemUid,
       role: 'execution',
-      groupId: execution.groupId ?? null,
+      groupId: resolvedGroupId,
       botId,
       sessionId: execution.sessionId,
       tabId: execution.tabId ?? null,
@@ -198,7 +210,17 @@ export function switchCurrentItemContextBinding(
   db: SyncDatabase,
   input: Omit<BotItemContextBindingInput, 'role'>,
   now = Date.now()
-): BotItemContextBindingRecord {
+): BotItemContextBindingRecord | null {
+  const open = db
+    .prepare(
+      `SELECT 1 FROM items
+       WHERE uid = ? AND status NOT IN ('done', 'canceled')
+       LIMIT 1`
+    )
+    .get(input.itemUid)
+  if (!open) {
+    return null
+  }
   db.prepare(
     `UPDATE item_context_bindings
      SET state = 'detached', detached_at = ?, updated_at = ?
@@ -220,7 +242,7 @@ export function detachItemContextBindings(
     .prepare(
       `UPDATE item_context_bindings
        SET state = 'detached', detached_at = ?, updated_at = ?
-       WHERE state = 'active' AND ${where.clause}`
+       WHERE state = 'active' AND role != 'origin' AND ${where.clause}`
     )
     .run(now, now, ...where.params)
   return Number(result.changes ?? 0)

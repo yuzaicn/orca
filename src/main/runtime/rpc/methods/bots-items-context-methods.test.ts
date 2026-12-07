@@ -118,13 +118,22 @@ describe('bots.items.listByContext RPC', () => {
       ctx
     )
     expect(byStateDetached.items.map((i) => i.uid)).toEqual([uid2])
-    expect(byStateDetached.bindings.every((b) => b.state === 'detached')).toBe(true)
+    expect(byStateDetached.bindings).toHaveLength(1)
+    expect(byStateDetached.bindings[0]).toMatchObject({ role: 'current', state: 'detached' })
 
-    const byStateActiveMiss = await BOT_ITEMS_LIST_BY_CONTEXT.handler(
+    const byStateActiveOriginOnly = await BOT_ITEMS_LIST_BY_CONTEXT.handler(
       BOT_ITEMS_LIST_BY_CONTEXT.params.parse({ botId: 'bot-b', state: 'active' }),
       ctx
     )
-    expect(byStateActiveMiss).toEqual({ bindings: [], items: [] })
+    expect(byStateActiveOriginOnly.items.map((i) => i.uid)).toEqual([uid2])
+    expect(byStateActiveOriginOnly.bindings).toHaveLength(1)
+    expect(byStateActiveOriginOnly.bindings[0]).toMatchObject({ role: 'origin', state: 'active' })
+
+    const byStateActiveCurrentMiss = await BOT_ITEMS_LIST_BY_CONTEXT.handler(
+      BOT_ITEMS_LIST_BY_CONTEXT.params.parse({ botId: 'bot-b', role: 'current', state: 'active' }),
+      ctx
+    )
+    expect(byStateActiveCurrentMiss).toEqual({ bindings: [], items: [] })
 
     store.dispose()
   })

@@ -135,10 +135,11 @@ describe('item_context_bindings repository & state machine', () => {
       { itemUid: uid, botId: 'bot-1', sessionId: 's2', tabId: 't2', tabKind: 'terminal' },
       250
     )
-    expect(switched.role).toBe('current')
-    expect(switched.sessionId).toBe('s2')
-    expect(switched.tabId).toBe('t2')
-    expect(switched.state).toBe('active')
+    expect(switched).not.toBeNull()
+    expect(switched?.role).toBe('current')
+    expect(switched?.sessionId).toBe('s2')
+    expect(switched?.tabId).toBe('t2')
+    expect(switched?.state).toBe('active')
 
     const all = store.listContextBindings({ itemUid: uid })
     const oldCurrent = all.find((b) => b.role === 'current' && b.sessionId === 's1')
@@ -312,6 +313,102 @@ describe('item_context_bindings repository & state machine', () => {
     expect(equal.updatedAt).toBe(500)
     expect(equal.groupId).toBe('grp-eq')
     expect(equal.tabKind).toBe('terminal')
+    store.dispose()
+  })
+
+  it('exempts origin from detachContextBindings while detaching current/execution, and still closes all roles on closeContextBindings', () => {
+    const store = openStore()
+    const uid = addItem(store)
+
+    store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'origin',
+        groupId: 'g1',
+        botId: 'bot-1',
+        sessionId: 's1',
+        tabId: 't1',
+        tabKind: 'group_room'
+      },
+      100
+    )
+    store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'current',
+        groupId: 'g1',
+        botId: 'bot-1',
+        sessionId: 's1',
+        tabId: 't1',
+        tabKind: 'group_room'
+      },
+      100
+    )
+    store.upsertContextBinding(
+      {
+        itemUid: uid,
+        role: 'execution',
+        groupId: 'g1',
+        botId: 'bot-1',
+        sessionId: 'w1',
+        tabId: 't1',
+        tabKind: 'worker'
+      },
+      100
+    )
+
+    expect(store.detachContextBindings({ tabId: 't1' }, 200)).toBe(2)
+    const afterDetach = store.listContextBindings({ itemUid: uid, tabId: 't1' })
+    expect(afterDetach.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(afterDetach.find((b) => b.role === 'current')?.state).toBe('detached')
+    expect(afterDetach.find((b) => b.role === 'execution')?.state).toBe('detached')
+
+    // closeContextBindings still closes every role including origin.
+    expect(store.closeContextBindings(uid, 300)).toBe(5)
+    const afterClose = store.listContextBindings({ itemUid: uid })
+    expect(afterClose.every((b) => b.state === 'closed' && b.closedAt === 300)).toBe(true)
+    store.dispose()
+  })
+
+  it('rejects switchCurrentContextBinding for done, canceled, or missing items without writing or reviving current', () => {
+    const store = openStore()
+    const doneUid = addItem(store, 'Done task')
+    const canceledUid = addItem(store, 'Canceled task')
+
+    store.close(doneUid, 'done', 'shipped', BOT, undefined, 1500)
+    store.set(canceledUid, { status: 'canceled', reason: 'dropped' }, BOT, 1600)
+
+    const doneBefore = store.listContextBindings({ itemUid: doneUid })
+    expect(
+      store.switchCurrentContextBinding(
+        { itemUid: doneUid, botId: 'bot-1', sessionId: 's2', tabId: 't2', tabKind: 'chat' },
+        2000
+      )
+    ).toBeNull()
+    expect(store.listContextBindings({ itemUid: doneUid })).toEqual(doneBefore)
+
+    const canceledBefore = store.listContextBindings({ itemUid: canceledUid })
+    expect(
+      store.switchCurrentContextBinding(
+        { itemUid: canceledUid, botId: 'bot-1', sessionId: 's3', tabId: 't3', tabKind: 'chat' },
+        2100
+      )
+    ).toBeNull()
+    expect(store.listContextBindings({ itemUid: canceledUid })).toEqual(canceledBefore)
+
+    expect(
+      store.switchCurrentContextBinding(
+        {
+          itemUid: 'missing-uid',
+          botId: 'bot-1',
+          sessionId: 's4',
+          tabId: 't4',
+          tabKind: 'chat'
+        },
+        2200
+      )
+    ).toBeNull()
+    expect(store.listContextBindings({ itemUid: 'missing-uid' })).toEqual([])
     store.dispose()
   })
 })

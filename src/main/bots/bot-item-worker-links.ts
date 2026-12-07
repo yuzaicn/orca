@@ -5,6 +5,7 @@
 // continues; a linked worker's change makes its item re-read. A change no item links reads one
 // Dispatch row and calls no bots DB worker.
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import { buildGroupSessionMap } from '../../shared/bots/bot-item-context-bindings'
 import { dispatchItemUid, lineageAncestors } from './bot-item-dispatch-facts'
 import type { BotItemLinkView } from '../../shared/bots/bot-items'
 import { noteBotItemWrite } from './bot-item-chat-notes'
@@ -83,12 +84,36 @@ export class BotItemWorkerLinks {
     lineage: readonly string[]
   ): Promise<boolean> {
     const linked = await store.links(uid)
-    if (linked.some((entry) => entry.kind === 'dispatch' && lineage.includes(entry.ref))) {
+    const starter = this.deps.starter(dispatchId)
+    const db = this.deps.db()
+    const dispatchRow = db?.getDispatchContextById(dispatchId)
+    const executionSessionId = dispatchRow?.assignee_orca_session_id ?? null
+    const executionGroupId = this.resolveExecutionGroupId(db, starter?.chatId ?? null)
+    const execution = executionSessionId
+      ? {
+          sessionId: executionSessionId,
+          tabKind: 'worker' as const,
+          ...(executionGroupId ? { groupId: executionGroupId } : {})
+        }
+      : undefined
+    const existingDispatchLink = linked.find(
+      (entry) => entry.kind === 'dispatch' && lineage.includes(entry.ref)
+    )
+    if (existingDispatchLink) {
+      if (execution) {
+        await store.linkStartedWorker(
+          uid,
+          existingDispatchLink.ref,
+          {
+            botId: this.deps.starterBotId(dispatchId),
+            chatId: starter?.chatId ?? null
+          },
+          undefined,
+          execution
+        )
+      }
       return false
     }
-    const starter = this.deps.starter(dispatchId)
-    const dispatchRow = this.deps.db()?.getDispatchContextById(dispatchId)
-    const executionSessionId = dispatchRow?.assignee_orca_session_id ?? null
     const eventId = await store.linkStartedWorker(
       uid,
       dispatchId,
@@ -97,7 +122,7 @@ export class BotItemWorkerLinks {
         chatId: starter?.chatId ?? null
       },
       undefined,
-      executionSessionId ? { sessionId: executionSessionId, tabKind: 'worker' } : undefined
+      execution
     )
     if (eventId === null) {
       return false
@@ -109,5 +134,19 @@ export class BotItemWorkerLinks {
       await this.deps.sendOwedMail()
     }
     return true
+  }
+
+  private resolveExecutionGroupId(
+    db: OrchestrationDb | undefined,
+    starterChatId: string | null
+  ): string | null {
+    if (!db || !starterChatId || typeof db.listBotGroups !== 'function') {
+      return null
+    }
+    try {
+      return buildGroupSessionMap(db.listBotGroups())[starterChatId] ?? null
+    } catch {
+      return null
+    }
   }
 }

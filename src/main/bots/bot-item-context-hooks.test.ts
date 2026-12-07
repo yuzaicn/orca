@@ -92,9 +92,9 @@ describe('item_context_bindings external lifecycle hooks', () => {
 
     expect(remote.detachContextBindings).toHaveBeenCalledWith({ groupId: 'grp-1' })
     expect(store.get(uid)?.status).toBe('working')
-    expect(store.listContextBindings({ itemUid: uid }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const afterDetach = store.listContextBindings({ itemUid: uid })
+    expect(afterDetach.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(afterDetach.find((b) => b.role === 'current')?.state).toBe('detached')
     store.dispose()
   })
 
@@ -136,9 +136,9 @@ describe('item_context_bindings external lifecycle hooks', () => {
     await drainContextBindingHooksForSession('sess-tab')
 
     expect(store.get(openUid)?.status).toBe('working')
-    expect(
-      store.listContextBindings({ itemUid: openUid }).every((b) => b.state === 'detached')
-    ).toBe(true)
+    const openAfterDetach = store.listContextBindings({ itemUid: openUid })
+    expect(openAfterDetach.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(openAfterDetach.find((b) => b.role === 'current')?.state).toBe('detached')
     expect(
       store.listContextBindings({ itemUid: closedUid }).every((b) => b.state === 'closed')
     ).toBe(true)
@@ -178,9 +178,9 @@ describe('item_context_bindings external lifecycle hooks', () => {
 
     detachSessionsContextBindings({ store: () => remote }, [{ sessionId: 'bot-group-member-2' }])
     await drainContextBindingHooksForSession('bot-group-member-2')
-    expect(store.listContextBindings({ itemUid: uid }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const afterLeave = store.listContextBindings({ itemUid: uid })
+    expect(afterLeave.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(afterLeave.find((b) => b.role === 'current')?.state).toBe('detached')
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(() =>
@@ -237,17 +237,17 @@ describe('item_context_bindings external lifecycle hooks', () => {
       1000
     ).uid
 
-    // Closing only tab-a must NOT detach tab-b.
+    // Closing only tab-a must NOT detach tab-b; origin stays active on tab-a.
     detachSessionTabTargets(runtime, 'sess-shared', [{ tabId: 'tab-a' }])
     await drainContextBindingHooksForSession('sess-shared')
-    expect(store.listContextBindings({ itemUid: uidA }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const bindingsA1 = store.listContextBindings({ itemUid: uidA })
+    expect(bindingsA1.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(bindingsA1.find((b) => b.role === 'current')?.state).toBe('detached')
     expect(store.listContextBindings({ itemUid: uidB }).every((b) => b.state === 'active')).toBe(
       true
     )
 
-    // Close tab-b too, then reopen only tab-a: tab-b must stay detached.
+    // Close tab-b too, then reopen only tab-a: tab-b's current must stay detached while origin stays active.
     detachSessionTabTargets(runtime, 'sess-shared', [{ tabId: 'tab-b' }])
     rebindSessionTabContextBindings(runtime, 'sess-shared', 'tab-a')
     await drainContextBindingHooksForSession('sess-shared')
@@ -255,9 +255,9 @@ describe('item_context_bindings external lifecycle hooks', () => {
     expect(store.listContextBindings({ itemUid: uidA }).every((b) => b.state === 'active')).toBe(
       true
     )
-    expect(store.listContextBindings({ itemUid: uidB }).every((b) => b.state === 'detached')).toBe(
-      true
-    )
+    const bindingsB2 = store.listContextBindings({ itemUid: uidB })
+    expect(bindingsB2.find((b) => b.role === 'origin')?.state).toBe('active')
+    expect(bindingsB2.find((b) => b.role === 'current')?.state).toBe('detached')
     store.dispose()
   })
 

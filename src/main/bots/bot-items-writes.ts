@@ -154,11 +154,11 @@ export class BotItemsWrites extends BotItemsEdits {
   ): number | null {
     return this.transaction(() => {
       const item = this.get(uid)
-      if (
-        !item ||
-        !isOpenBotItemStatus(item.status) ||
-        this.links(uid).some((l) => l.kind === 'dispatch' && l.ref === dispatchId)
-      ) {
+      if (!item || !isOpenBotItemStatus(item.status)) {
+        return null
+      }
+      if (this.links(uid).some((l) => l.kind === 'dispatch' && l.ref === dispatchId)) {
+        recordWorkerExecutionBinding(this.db, uid, starter.botId ?? item.ownerBotId, execution, now)
         return null
       }
       const { botId, chatId } = starter
