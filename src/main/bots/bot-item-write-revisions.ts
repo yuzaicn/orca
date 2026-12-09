@@ -7,8 +7,9 @@ import { ProducerRevision } from '../runtime/sidebar-inputs/producer-revision'
 
 /** Which items' `markFacts` rows a call can change, told from its arguments before it is sent:
  *  `none` changes none; `uid` the item its first argument names; `add` only the item it creates, which no mark
- *  names unless the caller chose its uid; `ownerStatus` / `ownerSnooze` the items their input lists; `all` any. */
-type BotItemMarkReach = 'none' | 'uid' | 'add' | 'ownerStatus' | 'ownerSnooze' | 'all'
+ *  names unless the caller chose its uid; `itemUid` the item its first argument object's `itemUid` names;
+ *  `ownerStatus` / `ownerSnooze` the items their input lists; `all` any. */
+type BotItemMarkReach = 'none' | 'uid' | 'add' | 'itemUid' | 'ownerStatus' | 'ownerSnooze' | 'all'
 
 const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   // Reads
@@ -44,6 +45,14 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   prWatchMarkTerminal: 'none',
   prWatchSync: 'none',
   prWatchForgetBot: 'none',
+  upsertContextBinding: 'none',
+  switchCurrentContextBinding: 'itemUid',
+  detachContextBindings: 'none',
+  rebindContextBindings: 'none',
+  closeContextBindings: 'none',
+  listContextBindings: 'none',
+  listItemsByContext: 'none',
+  backfillOriginContextBindings: 'none',
   markMailSent: 'none',
   // Writes to one named item. A reassign changes the item's owner, so a read for either bot names it.
   set: 'uid',
@@ -92,6 +101,11 @@ function reachedUids(reach: BotItemMarkReach, args: readonly unknown[]): readonl
     case 'add':
       // Without a uid the store makes a fresh one, which no device has seen to mark.
       return hasUid(first) ? [first.uid] : []
+    case 'itemUid': {
+      const itemUid =
+        typeof first === 'object' && first !== null && 'itemUid' in first ? first.itemUid : null
+      return typeof itemUid === 'string' && itemUid.length > 0 ? [itemUid] : 'all'
+    }
     case 'ownerStatus': {
       const uids =
         typeof first === 'object' && first !== null && 'uids' in first ? first.uids : null

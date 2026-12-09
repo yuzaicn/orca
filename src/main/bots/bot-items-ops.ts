@@ -50,7 +50,15 @@ export const BOT_ITEMS_OPS = [
   'prWatchUpdate',
   'prWatchMarkTerminal',
   'prWatchSync',
-  'prWatchForgetBot'
+  'prWatchForgetBot',
+  'upsertContextBinding',
+  'switchCurrentContextBinding',
+  'detachContextBindings',
+  'rebindContextBindings',
+  'closeContextBindings',
+  'listContextBindings',
+  'listItemsByContext',
+  'backfillOriginContextBindings'
 ] as const satisfies readonly (keyof BotItemsStore)[]
 
 export type BotItemsOp = (typeof BOT_ITEMS_OPS)[number]

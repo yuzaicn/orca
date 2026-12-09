@@ -85,6 +85,17 @@ export class BotItemsEdits extends BotItemsReads {
       now
     )
     this.insertLinks(uid, input.links, eventId)
+    const initial = input.initialBinding
+    const bindingBase = {
+      itemUid: uid,
+      groupId: initial?.groupId ?? null,
+      botId: input.ownerBotId,
+      sessionId: initial?.sessionId ?? input.chatId,
+      tabId: initial?.tabId ?? null,
+      tabKind: initial?.tabKind ?? (initial?.groupId ? 'group_room' : 'chat')
+    } as const
+    this.upsertContextBindingRow({ ...bindingBase, role: 'origin' }, now)
+    this.upsertContextBindingRow({ ...bindingBase, role: 'current' }, now)
     return { uid, eventId, created: true }
   }
 

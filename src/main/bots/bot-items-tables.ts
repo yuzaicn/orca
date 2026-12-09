@@ -8,6 +8,8 @@ import {
 } from '../../shared/bots/bot-items'
 import { botFailure, botFailureEnglish } from '../../shared/bots/bot-failure-copy'
 import { BotItemError } from './bot-item-error'
+import { closeItemContextBindings, upsertItemContextBinding } from './bot-item-context-bindings'
+import type { BotItemContextBindingInput } from '../../shared/bots/bot-item-context-bindings'
 import { BOT_ITEM_OWNER_VIEWER, botItemAuthorViewer } from './bot-item-author'
 import { assertBotItemLinkRoom, linkWords, type BotItemLinkInput } from './bot-items-input'
 import { hasKeptWaitingAsks, waitingAskOf } from './bot-item-waiting-ask-keep'
@@ -214,6 +216,13 @@ export class BotItemsTables {
         closed ? now : null,
         uid
       )
+    if (closed) {
+      closeItemContextBindings(this.db, uid, now)
+    }
+  }
+
+  protected upsertContextBindingRow(input: BotItemContextBindingInput, now: number): void {
+    upsertItemContextBinding(this.db, input, now)
   }
 
   /** A move to Waiting and its status event, whose note says what it waits on. */

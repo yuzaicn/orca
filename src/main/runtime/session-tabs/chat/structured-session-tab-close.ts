@@ -35,6 +35,7 @@ import type { StructuredSessionTabPublicationInput as ChatPublication } from './
 import type { StructuredSessionSurface } from '../../agent-session/lifecycle/structured-agent-session-close'
 import { windowOwns } from '../person/person-workspace-target'
 import type { WindowTarget } from '../../client/events/runtime-notifier-binding'
+import * as contextHooks from '../../../bots/bot-item-context-hooks'
 
 export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends OrcaRuntimeWithStructuredSessionTabProjection {
   protected abstract isHeadlessOwnedMobileBrowserTab(
@@ -72,7 +73,8 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
     if (!host) {
       return false
     }
-    return closeCapturedStructuredSession(host, tab.sessionId, cause, surface, this)
+    const closed = closeCapturedStructuredSession(host, tab.sessionId, cause, surface, this)
+    return contextHooks.withClosedTabContextDetach(this, tab.sessionId, tab.id, closed)
   }
 
   // Refused echo closes need a newer snapshot so clients restore the still-live mirror they already pruned.
@@ -208,22 +210,18 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
     if (!snapshot || !tab) {
       return
     }
-    const {
-      snapshot: nextSnapshot,
-      groups: nextGroups,
-      placedInTargetGroup
-    } = applyBrowserSessionTabSelection({
+    const selected = applyBrowserSessionTabSelection({
       snapshot,
       tabId: tab.id,
       ...(targetGroupId !== undefined ? { targetGroupId } : {}),
       focusesHost
     })
-    this.storeMobileSessionSnapshot(worktreeId, nextSnapshot)
+    this.storeMobileSessionSnapshot(worktreeId, selected.snapshot)
     // Persist browser groups or later rebuilds coalesce them left.
-    if (placedInTargetGroup && nextSnapshot.tabGroupLayout) {
-      this.persistHeadlessTabGroups(worktreeId, nextGroups, nextSnapshot.tabGroupLayout)
+    if (selected.placedInTargetGroup && selected.snapshot.tabGroupLayout) {
+      this.persistHeadlessTabGroups(worktreeId, selected.groups, selected.snapshot.tabGroupLayout)
     }
-    this.emitMobileSessionTabsSnapshot(nextSnapshot)
+    this.emitMobileSessionTabsSnapshot(selected.snapshot)
     if (options.caller) {
       // Keep shared selection; only the asked-for audience selects the new tab. Unfocused creates lack a caller.
       this.applyMobileSessionTabNavigation(
@@ -277,13 +275,14 @@ export abstract class OrcaRuntimeWithCloseStructuredAgentSessionTab extends Orca
       currentRaw: () => this.currentLocalStructuredSessionPresentation(sessionId),
       eligible: () => this.passiveStructuredSessionTabChangeEligible({ close: sessionId })
     })
-    if (ORCA_LAYOUT_OWNER_IS_MAIN) {
-      this.queueChatTabChanges(changesNow)
-    } else {
-      for (const queued of changesNow()) {
-        this.changeWindowlessChatTabs(queued.worktreeId, [queued.change], queued.eligible)
-      }
-    }
+    const queued = ORCA_LAYOUT_OWNER_IS_MAIN
+      ? this.queueChatTabChanges(changesNow)
+      : Promise.all(
+          changesNow().map((q) =>
+            this.changeWindowlessChatTabs(q.worktreeId, [q.change], q.eligible)
+          )
+        )
+    contextHooks.detachSessionTabTargetsAfter(this, sessionId, targets, queued, 'removeSavedTabs')
   }
 
   // A window saves its own layout whole, chat tabs included; only a host with none saves them here.

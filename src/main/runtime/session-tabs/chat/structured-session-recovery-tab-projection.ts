@@ -16,6 +16,10 @@ import type { MainSessionTabRows } from '../layout/main-session-tab-rows'
 import { withMainTabOrder } from '../layout/main-session-tab-order'
 import { mobileChatTabId } from './agent-session-tab-identity'
 import { resolveChatTabPlacement } from './agent-session-tab-layout'
+import {
+  rebindSessionTabContextBindings,
+  type BotItemsContextBindingHost
+} from '../../../bots/bot-item-context-hooks'
 
 export type VisibleStructuredSessionRow = {
   sessionId: string
@@ -132,7 +136,7 @@ export function projectVisibleStructuredSessionTabsBatch(
     | 'mobileSessionTabsByWorktree'
     | 'storeMobileSessionSnapshot'
     | 'resolveLocalStructuredSessionSnapshotDestination'
-  >,
+  > & { botItems?: BotItemsContextBindingHost },
   sessions: Iterable<VisibleStructuredSessionRow>,
   options: {
     readSavedOrder: boolean
@@ -271,6 +275,7 @@ export function projectVisibleStructuredSessionTabsBatch(
         }
       }
       reopened.add(tab.id)
+      rebindSessionTabContextBindings(runtime, session.sessionId, session.tabId)
     }
     reopenedByWorktree.set(worktreeId, reopened)
     const snapshot: RuntimeMobileSessionTabsSnapshot = {

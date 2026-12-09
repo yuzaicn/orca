@@ -29,6 +29,13 @@ describe('BotItemWriteRevisions', () => {
     const chosen = revisions.itemsRevision(['d'])
     revisions.sent('add', [{ uid: 'd', ownerBotId: 'bot' }])
     expect(revisions.itemsUnchanged(chosen)).toBe(false)
+    const switched = revisions.itemsRevision(['e'])
+    revisions.sent('switchCurrentContextBinding', [
+      { itemUid: 'other', botId: 'bot', sessionId: 's1' }
+    ])
+    expect(revisions.itemsUnchanged(switched)).toBe(true)
+    revisions.sent('switchCurrentContextBinding', [{ itemUid: 'e', botId: 'bot', sessionId: 's2' }])
+    expect(revisions.itemsUnchanged(switched)).toBe(false)
   })
 
   it('moves every read for a write whose items it cannot tell', () => {
@@ -37,7 +44,8 @@ describe('BotItemWriteRevisions', () => {
       ['waitEnded', [{ id: 'automation' }]],
       ['set', [undefined]],
       ['ownerStatus', [{ to: 'done' }]],
-      ['ownerSnooze', [{ items: [{}], until: null }]]
+      ['ownerSnooze', [{ items: [{}], until: null }]],
+      ['switchCurrentContextBinding', [{}]]
     ] as const) {
       const read = revisions.itemsRevision(['mine'])
       revisions.sent(op, args)
